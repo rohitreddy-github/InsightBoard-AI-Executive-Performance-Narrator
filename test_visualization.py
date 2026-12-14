@@ -64,8 +64,10 @@ def create_test_dataset() -> tuple[DatasetBundle, list[MetricSnapshot], list[Ano
 
     dataset = DatasetBundle(
         frame=df,
+        raw_frame=df.copy(),
         date_column="date",
         metric_columns=["Revenue", "Customer Count", "Conversion Rate"],
+        dimension_columns=[],
         record_count=24,
         period_count=24,
         preprocessing_summary=preprocessing_summary,
