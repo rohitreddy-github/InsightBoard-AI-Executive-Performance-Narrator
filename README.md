@@ -1,270 +1,192 @@
-# InsightBoard AI Executive Performance Narrator
+# InsightBoard AI – Executive Performance Narrator
 
-Production-grade starter repository for turning structured KPI data into executive-ready business narratives.
+Turn a raw KPI CSV into a board-ready executive report: cleaned time series, statistically detected anomalies, auto-generated charts, and an AI-written narrative with recommended actions.
 
-## Current phase
+**Live demo:** https://insight-board-ai-executive-performa.vercel.app/
 
-The project is now through:
+![Python](https://img.shields.io/badge/Python-3.12-blue) ![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688) ![Tests](https://img.shields.io/badge/tests-45%20passing-brightgreen) ![Deploy](https://img.shields.io/badge/deployed-Vercel-black)
 
-- **Phase 1: System Architecture & Data Modeling**
-- **Phase 2: Data Ingestion & Preprocessing (Pandas)**
-- **Phase 6: Multimodal LLM Integration**
-- **Phase 10: Frontend Implementation**
-- **Phase 11: Deployment & Containerization**
+---
 
-The repository now enforces a canonical long-format CSV contract and preprocesses real-world KPI time series before analytics and narrative generation.
+## Why
 
-- Canonical CSV shape: `date`, `metric_name`, `value`
-- Workflow: `Ingestion -> Processing -> Visualization -> Prompt Assembly -> LLM Inference -> Output`
-- Cleaning: datetime normalization, exact duplicate removal, missing-value imputation, weekly/monthly bucketing
+Analytics teams spend hours every reporting cycle turning dashboards into leadership commentary. InsightBoard automates that step while keeping the numbers trustworthy: all statistics and anomaly flags are computed deterministically in Pandas, and the LLM only writes the narrative around proven facts. This keeps the model from inventing numbers.
 
-## What this project is for
+## Features
 
-Business analytics teams often spend hours every month turning dashboards into leadership commentary. This repository provides the starting point for an application that:
+- **CSV ingestion with a strict data contract:** long-format `date, metric_name, value`, validated with Pydantic
+- **Preprocessing:** date normalization, duplicate removal, missing-value handling (`drop`, `forward_fill`, `interpolate`), weekly or monthly aggregation
+- **Deterministic anomaly detection:** rolling z-score with configurable threshold and window, with HIGH/MEDIUM/LOW severity
+- **Correlation analysis:** Pearson correlation between metrics, strong-pair and lagged-correlation detection
+- **Automated charts:** Matplotlib trend and dashboard charts rendered in memory and returned as Base64
+- **Multimodal LLM narration:** OpenAI (Responses API) or Google Gemini, with the charts sent alongside the statistics
+- **Structured output:** the narrative is returned as validated JSON (executive summary, trend narrative, anomaly commentary, recommended actions)
+- **Executive personas:** CFO, COO, CRO, analyst or operations framing
+- **Resilience:** retries with exponential backoff, timeouts and graceful fallback to a deterministic mock narrator
+- **Web UI:** single-page HTML/CSS/JS frontend served by FastAPI
+- **Deployment:** Vercel (serverless), Docker multi-stage image and Docker Compose
 
-- accepts structured KPI CSV uploads,
-- detects trend shifts and anomalies,
-- generates executive summaries,
-- prepares chart-to-text explanation hooks for multimodal workflows,
-- recommends concrete follow-up actions.
-
-## Current repository scope
-
-This first version gives you a strong backend scaffold rather than a finished AI product. It includes:
-
-- FastAPI service with health and report-generation endpoints,
-- contract endpoints for input schema and workflow inspection,
-- CSV ingestion, preprocessing, and KPI profiling,
-- heuristic anomaly detection,
-- trend-based narrative generation,
-- chart explanation placeholder for future multimodal model support,
-- optional OpenAI Responses API and Gemini SDK adapters for multimodal narration,
-- vanilla HTML/CSS/JS frontend served directly by FastAPI,
-- test fixtures and baseline pytest coverage,
-- Docker-ready packaging.
-
-## Repository structure
+## Architecture
 
 ```text
-app/
-  api/            FastAPI routes
-  core/           settings and logging
-  models/         response schemas
-  services/       ingestion, analytics, anomaly detection, narrative pipeline
-  prompts/        prompt artifacts for future LLM adapters
-docs/             architecture notes
-tests/            fixtures and baseline tests
-scripts/          local development helpers
+CSV upload
+   │
+   ▼
+Ingestion & validation ──► Preprocessing (clean, impute, aggregate)
+   │
+   ▼
+KPI analytics ──► Anomaly detection (rolling z-score) ──► Correlation analysis
+   │
+   ▼
+Visualization (Matplotlib → Base64)
+   │
+   ▼
+Prompt assembly (persona + statistics + anomalies + charts)
+   │
+   ▼
+LLM inference (OpenAI / Gemini / mock) ──► JSON schema validation
+   │
+   ▼
+Executive report (API response + web UI)
 ```
+
+## Tech stack
+
+| Layer | Tools |
+| --- | --- |
+| API | FastAPI, Uvicorn, Pydantic v2 |
+| Data | Pandas, NumPy |
+| Charts | Matplotlib |
+| LLM | OpenAI SDK, Google GenAI SDK, Tenacity |
+| Frontend | HTML, CSS, vanilla JavaScript |
+| Testing | Pytest |
+| Deployment | Vercel, Docker, Docker Compose |
 
 ## Quick start
 
-### 1. Create a virtual environment
-
 ```powershell
+git clone https://github.com/rohitreddy-github/InsightBoard-AI-Executive-Performance-Narrator.git
+cd InsightBoard-AI-Executive-Performance-Narrator
+
 python -m venv .venv
-.venv\Scripts\Activate.ps1
-```
+.venv\Scripts\Activate.ps1        # Linux/macOS: source .venv/bin/activate
 
-### 2. Install dependencies
+pip install -e .[dev]
+Copy-Item .env.example .env        # Linux/macOS: cp .env.example .env
 
-```powershell
-pip install -e .[dev,llm]
-```
-
-### 3. Run the API
-
-```powershell
 python -m uvicorn app.main:app --reload
 ```
 
-Or use:
+Open http://localhost:8000/ for the UI or http://localhost:8000/docs for the interactive API docs.
 
-```powershell
-.\scripts\run_dev.ps1
-```
-
-### 4. Run tests
+### Run tests
 
 ```powershell
 pytest
 ```
 
-## API endpoints
+## Configuration
 
-### Health
-
-`GET /api/v1/health`
-
-### Generate report
-
-`POST /api/v1/reports/generate`
-
-Also available as:
-
-`POST /api/v1/generate-report`
-
-Multipart form fields:
-
-- `csv_file`: required CSV upload
-- `report_title`: optional string
-- `aggregation_granularity`: `weekly` or `monthly`
-- `missing_value_strategy`: `drop`, `forward_fill`, or `interpolate`
-- `chart_image`: optional image upload for multimodal chart explanation workflows
-- `persona`: optional executive framing (`cfo`, `coo`, `cro`, `analyst`, `operations`)
-
-Expected CSV header:
+Without an API key the app runs with the deterministic mock narrator. To use a real model, set these in `.env` (or in your hosting provider's environment variables):
 
 ```text
-date,metric_name,value
-```
+# Gemini
+INSIGHTBOARD_DEFAULT_LLM_PROVIDER=gemini
+INSIGHTBOARD_GEMINI_API_KEY=your_key
+INSIGHTBOARD_GEMINI_MODEL=gemini-2.5-flash
 
-### Input contract
-
-`GET /api/v1/contracts/input-schema`
-
-### Workflow definition
-
-`GET /api/v1/contracts/workflow`
-
-## Example response shape
-
-```json
-{
-  "report_title": "Monthly Executive Performance Summary",
-  "records_analyzed": 36,
-  "periods_analyzed": 6,
-  "date_column": "date",
-  "preprocessing_summary": {
-    "aggregation_granularity": "monthly",
-    "missing_value_strategy": "forward_fill",
-    "rows_received": 36,
-    "exact_duplicate_rows_removed": 0,
-    "date_metric_duplicates_collapsed": 0,
-    "missing_values_detected": 0,
-    "missing_values_imputed": 0,
-    "output_periods_generated": 6
-  },
-  "executive_summary": "Monthly Executive Performance Summary covers 6 KPI(s)...",
-  "trend_narrative": [
-    "revenue closed at 520000.00..."
-  ],
-  "anomaly_commentary": [
-    "revenue is flagged as medium severity..."
-  ],
-  "recommended_actions": [
-    "Investigate the drivers behind the flagged anomalies before the next reporting cycle."
-  ]
-}
-```
-
-## Suggested next milestones
-
-1. Add authentication, audit logging, and request tracing.
-2. Persist generated reports and user feedback for iteration loops.
-3. Add background job execution for long-running report requests.
-4. Expand evaluation datasets and regression tests for narrative quality.
-5. Add production infrastructure manifests for your target cloud environment.
-
-## Frontend
-
-The app now serves a lightweight frontend at:
-
-```text
-GET /
-```
-
-It provides:
-
-- CSV upload and optional chart upload
-- persona, aggregation, and missing-value controls
-- loading and error states
-- dynamic rendering of executive summary, anomalies, actions, and trend narrative
-- direct display of returned Base64 chart images
-
-## Multimodal providers
-
-Set one of these in `.env` to enable live model calls:
-
-```text
+# or OpenAI
 INSIGHTBOARD_DEFAULT_LLM_PROVIDER=openai
-INSIGHTBOARD_OPENAI_API_KEY=...
+INSIGHTBOARD_OPENAI_API_KEY=your_key
 INSIGHTBOARD_OPENAI_MODEL=gpt-4.1-mini
 ```
 
-or
+Never commit `.env`. It is already in `.gitignore`.
 
-```text
-INSIGHTBOARD_DEFAULT_LLM_PROVIDER=gemini
-INSIGHTBOARD_GEMINI_API_KEY=...
-INSIGHTBOARD_GEMINI_MODEL=gemini-2.5-flash
+## Input format
+
+```csv
+date,metric_name,value
+2025-01-06,revenue,10250.40
+2025-01-06,orders,42
+2025-01-13,revenue,11870.15
+2025-01-13,orders,47
 ```
 
-When a chart image is available, the app now forwards it with the prompt:
+Sample datasets are included: `large_sales_data.csv`, `large_sales_data_transformed.csv` and `tests/fixtures/`.
 
-- OpenAI: as an `input_image` part using a `data:image/...;base64,...` URL
-- Gemini: as an image part using inline Base64-backed bytes
+## API
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | `/` | Web UI |
+| GET | `/api/v1/health` | Health check |
+| POST | `/api/v1/reports/generate` | Generate an executive report |
+| GET | `/api/v1/contracts/input-schema` | Input CSV contract |
+| GET | `/api/v1/contracts/workflow` | Processing workflow definition |
+
+`POST /api/v1/reports/generate` takes multipart form fields:
+
+| Field | Required | Values |
+| --- | --- | --- |
+| `csv_file` | yes | CSV file |
+| `report_title` | no | string |
+| `aggregation_granularity` | no | `weekly`, `monthly` |
+| `missing_value_strategy` | no | `drop`, `forward_fill`, `interpolate` |
+| `persona` | no | `cfo`, `coo`, `cro`, `analyst`, `operations` |
+| `chart_image` | no | image file for multimodal explanation |
+
+Example:
+
+```bash
+curl -X POST https://insight-board-ai-executive-performa.vercel.app/api/v1/reports/generate \
+  -F "csv_file=@large_sales_data.csv" \
+  -F "aggregation_granularity=monthly" \
+  -F "persona=cfo"
+```
+
+The response includes `executive_summary`, `trend_narrative`, `anomaly_commentary`, `recommended_actions`, `metric_snapshots`, `preprocessing_summary` and `chart_base64`.
 
 ## Deployment
 
-### Environment file
+### Vercel
 
-Create a real `.env` from the example:
+The repo is Vercel-ready: `app/main.py` exposes the FastAPI `app`, and `vercel.json` sets a 60 s function timeout for LLM calls. Import the repository in Vercel, add the LLM environment variables, and deploy.
 
-```powershell
-Copy-Item .env.example .env
-```
-
-Populate the provider secrets you want to use:
-
-```text
-INSIGHTBOARD_DEFAULT_LLM_PROVIDER=openai
-INSIGHTBOARD_OPENAI_API_KEY=your_real_key
-```
-
-or
-
-```text
-INSIGHTBOARD_DEFAULT_LLM_PROVIDER=gemini
-INSIGHTBOARD_GEMINI_API_KEY=your_real_key
-```
-
-### Docker build
+### Docker
 
 ```powershell
 docker build -t insightboard-ai .
-```
-
-### Docker run
-
-```powershell
 docker run --env-file .env -p 8000:8000 insightboard-ai
 ```
 
-The production container uses:
-
-- a multi-stage `Dockerfile`
-- `uvicorn app.main:app --host 0.0.0.0 --port 8000`
-- non-root runtime user
-- runtime image system libraries for Matplotlib and Pillow-backed image handling
-
-### Docker Compose
+or
 
 ```powershell
 docker compose up --build
 ```
 
-Then open:
+## Project structure
 
 ```text
-http://localhost:8000/
+app/
+  api/          FastAPI routes (health, reports, contracts)
+  core/         settings and logging
+  models/       Pydantic schemas
+  prompts/      persona system prompts and context templates
+  services/     ingestion, analytics, anomaly, correlation, visualization,
+                prompt engineering, LLM clients, narrative, pipeline
+  static/       web UI (index.html, styles.css, app.js)
+docs/           architecture and data-contract notes
+tests/          pytest suite and fixtures
 ```
 
-## Tech stack
+## Known limitations
 
-- Python
-- FastAPI
-- Pandas
-- Matplotlib-ready workflow
-- LLM integration abstraction
-- Pytest
+- Trend direction is not yet metric-aware: an increase in a "lower is better" KPI (e.g. cancellation rate, churn, cost) can be described as positive momentum.
+- Reports are not persisted; each request is stateless.
+- No authentication on the public demo.
+
+## Author
+
+**Rohit Nagendra Reddy Chinta**: [GitHub](https://github.com/rohitreddy-github/) · [Portfolio](https://rohit-chinta.vercel.app) · [LinkedIn](https://www.linkedin.com/in/rohit-reddy-27626b392/)
