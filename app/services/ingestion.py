@@ -243,9 +243,11 @@ class CSVIngestionService:
                 metric_daily.index.max(),
                 freq="D",
             )
-            metric_daily = metric_daily.reindex(full_daily_index)
+            observed_dates = metric_daily.index
             missing_before = int(metric_daily.isna().sum())
-            metric_daily = self._apply_missing_value_strategy(metric_daily, missing_value_strategy)
+            metric_daily = self._apply_missing_value_strategy(
+                metric_daily.reindex(full_daily_index), missing_value_strategy
+            ).reindex(observed_dates)
             missing_after = int(metric_daily.isna().sum())
             missing_values_imputed += max(0, missing_before - missing_after)
 

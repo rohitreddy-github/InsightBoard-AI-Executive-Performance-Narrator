@@ -36,6 +36,12 @@ class ContextFormatter:
             "flat": "[FLAT]",
         }
         trend_label = trend_labels.get(snapshot.trend_direction, "[FLAT]")
+        from app.services.narrative import NarrativeGenerator
+
+        improving = NarrativeGenerator._is_improving(snapshot)
+        polarity = (
+            "lower is better" if NarrativeGenerator._is_lower_better(snapshot.metric) else "higher is better"
+        ) + ("" if improving is None else (" (improving)" if improving else " (deteriorating)"))
 
         previous_value = (
             f"{snapshot.previous_value:,.2f}"
@@ -55,6 +61,7 @@ class ContextFormatter:
 
         return f"""### {snapshot.metric}
 - Direction: {trend_label} {snapshot.trend_direction.upper()}
+- Polarity: {polarity}
 - Latest Value: {snapshot.latest_value:,.2f}
 - Previous Value: {previous_value}
 - Absolute Change: {absolute_change}

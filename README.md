@@ -4,7 +4,7 @@ Turn a raw KPI CSV into a board-ready executive report: cleaned time series, sta
 
 **Live demo:** https://insight-board-ai-executive-performa.vercel.app/
 
-![Python](https://img.shields.io/badge/Python-3.12-blue) ![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688) ![Tests](https://img.shields.io/badge/tests-45%20passing-brightgreen) ![Deploy](https://img.shields.io/badge/deployed-Vercel-black)
+![Python](https://img.shields.io/badge/Python-3.12-blue) ![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688) ![Tests](https://img.shields.io/badge/tests-47%20passing-brightgreen) ![Deploy](https://img.shields.io/badge/deployed-Vercel-black)
 
 ---
 
@@ -21,6 +21,7 @@ Analytics teams spend hours every reporting cycle turning dashboards into leader
 - **Automated charts:** Matplotlib trend and dashboard charts rendered in memory and returned as Base64
 - **Multimodal LLM narration:** OpenAI (Responses API) or Google Gemini, with the charts sent alongside the statistics
 - **Structured output:** the narrative is returned as validated JSON (executive summary, trend narrative, anomaly commentary, recommended actions)
+- **Metric-aware trend interpretation:** rising cost, churn, cancellation or return metrics are reported as pressure, not momentum
 - **Executive personas:** CFO, COO, CRO, analyst or operations framing
 - **Resilience:** retries with exponential backoff, timeouts and graceful fallback to a deterministic mock narrator
 - **Web UI:** single-page HTML/CSS/JS frontend served by FastAPI
@@ -183,7 +184,6 @@ tests/          pytest suite and fixtures
 
 ## Known limitations
 
-- Trend direction is not yet metric-aware: an increase in a "lower is better" KPI (e.g. cancellation rate, churn, cost) can be described as positive momentum.
 - Reports are not persisted; each request is stateless.
 - No authentication on the public demo.
 

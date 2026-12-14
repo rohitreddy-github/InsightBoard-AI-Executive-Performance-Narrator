@@ -47,8 +47,12 @@ class NarrativeGenerator:
         resolved_periods = periods_analyzed or len(metric_snapshots)
 
         # Build fallback narrative (always available)
-        up_trends = [snapshot.metric for snapshot in metric_snapshots if snapshot.trend_direction == "up"]
-        down_trends = [snapshot.metric for snapshot in metric_snapshots if snapshot.trend_direction == "down"]
+        up_trends = [
+            snapshot.metric for snapshot in metric_snapshots if self._is_improving(snapshot) is True
+        ]
+        down_trends = [
+            snapshot.metric for snapshot in metric_snapshots if self._is_improving(snapshot) is False
+        ]
 
         summary_parts = [
             f"{report_title} covers {resolved_periods} reporting period(s) across {len(metric_snapshots)} KPI(s).",
@@ -110,6 +114,23 @@ class NarrativeGenerator:
             ),
             system_prompt=assembly.system_prompt,
         )
+
+    LOWER_IS_BETTER_HINTS = (
+        "cost", "expense", "churn", "cancel", "return", "refund", "complaint", "defect",
+        "error", "latency", "bounce", "attrition", "debt", "loss", "downtime", "backlog",
+    )
+
+    @classmethod
+    def _is_lower_better(cls, metric: str) -> bool:
+        normalized = metric.lower()
+        return any(hint in normalized for hint in cls.LOWER_IS_BETTER_HINTS)
+
+    @classmethod
+    def _is_improving(cls, snapshot: MetricSnapshot) -> bool | None:
+        if snapshot.trend_direction == "flat":
+            return None
+        rising = snapshot.trend_direction == "up"
+        return not rising if cls._is_lower_better(snapshot.metric) else rising
 
     @staticmethod
     def _build_summary_line(up_trends: list[str], down_trends: list[str]) -> str:
