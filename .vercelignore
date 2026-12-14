@@ -1,0 +1,9 @@
+tests/
+test_visualization.py
+diagnose_chart.py
+docs/
+*.md
+!README.md
+Dockerfile
+docker-compose.yml
+scripts/
